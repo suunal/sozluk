@@ -313,7 +313,8 @@ select:focus,button:focus-visible{outline:2px solid var(--mavi);outline-offset:1
 var SUNUCU=(function(){ var m=document.querySelector('meta[name="sunucu"]'), v=m?m.getAttribute('content')||'':'';
   var e=v.match(/https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec/); return e?e[0]:''; })();
 
-var HEDEF=[800,900];                 // tanım için hedef kelime aralığı
+var ONERI=[600,700];                 // tanım için önerilen kelime aralığı
+var AZAMI=1500;                      // tanım en fazla bu kadar kelime olabilir
 var AZAMI_DOSYA=15*1024*1024;
 var AYLAR=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
 var AYK=['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];
@@ -335,7 +336,7 @@ var pad=function(n){return String(n).padStart(2,'0')};
 function oku(k){ try{return localStorage.getItem(k)}catch(e){return null} }
 function yazLS(k,v){ try{ if(v==null) localStorage.removeItem(k); else localStorage.setItem(k,v); }catch(e){} }
 function kelimeSay(s){ var m=String(s||'').match(/\S+/g); return m?m.length:0; }
-function kelSinif(n){ return !n?'':n<HEDEF[0]?'az':n<=HEDEF[1]?'tam':'fazla'; }
+function kelSinif(n){ return !n?'':n<ONERI[0]?'az':n<=ONERI[1]?'tam':'fazla'; }
 function anahtarKelime(s){
   var h={'ı':'i','ğ':'g','ü':'u','ş':'s','ö':'o','ç':'c','â':'a','î':'i','û':'u'};
   return String(s||'').replace(/İ/g,'i').replace(/I/g,'ı').toLowerCase().replace(/[ığüşöçâîû]/g,function(c){return h[c]}).replace(/[^a-z0-9]+/g,' ').trim();
@@ -550,7 +551,7 @@ function filtreCiz(){
 function filtreUy(m){
   if(filtre==='benim') return m.yazar===ben();
   if(filtre==='yazarsiz') return !m.yazar;
-  if(filtre==='eksik') return m.kelime<HEDEF[0];
+  if(filtre==='eksik') return m.kelime<ONERI[0];
   return true;
 }
 
@@ -583,7 +584,7 @@ function satir(m,no){
   var ac=acik.has(m.id), e=ben(), verdim=m.oylar.indexOf(e)>-1, kendi=m.ekleyen===e, oylama=S.asama==='oylama';
   var es=eslesen();
   var cls='satir '+(m.durum==='kesin'?'kesin':m.durum==='elendi'?'elendi':(m.listede?'ici':'disi'))+(ac?' acik':'')+(es&&es.id===m.id?' eslesme':'');
-  var alt=[kisa(m.ekleyen)+' ekledi · '+gunAy(m.eklenme)];
+  var alt=[kisa(m.ekleyen)+' ekledi · '+gunAy(m.eklenme)+' '+saat(m.eklenme)];
   if(m.yazar) alt.push('✎ yazar: '+kisa(m.yazar));
   if(m.dosyalar.length) alt.push('📎 '+m.dosyalar.length);
   var kel=m.kelime?'<span class="kb '+kelSinif(m.kelime)+'" title="Tanım uzunluğu">'+m.kelime+' kelime</span>':'';
@@ -612,7 +613,7 @@ function panel(m){
     h+='<p class="uyari">⚠ '+esc(adi(m.tanimKisi))+' bu tanımı '+Math.max(1,Math.round((Date.now()-m.tanimZaman)/60000))+' dk önce düzenledi. Aynı anda yazarsanız biriniz diğerinin üzerine yazar (önceki haller Geçmiş’te saklıdır).</p>';
   if(t.taslak) h+='<p class="uyari">Bu cihazda kaydedilememiş bir taslağınız var ('+uzunTarih(t.taslak.z)+', '+kelimeSay(t.taslak.m)+' kelime). <button type="button" data-a="taslakYukle">Taslağı geri getir</button> <button type="button" data-a="taslakAt">Taslağı sil</button></p>';
   if(t.yukleniyor) h+='<div class="salt soluk">Tanım yükleniyor…</div>';
-  else if(yetki) h+='<textarea data-a="tanim" maxlength="20000" placeholder="Detaylı tanım ('+HEDEF[0]+'–'+HEDEF[1]+' kelime). Yazdıkça kendiliğinden kaydedilir; kaydet düğmesi yoktur.">'+esc(t.metin)+'</textarea>';
+  else if(yetki) h+='<textarea data-a="tanim" maxlength="20000" placeholder="Detaylı tanım (önerilen '+ONERI[0]+'–'+ONERI[1]+' kelime, en fazla '+AZAMI+'). Yazdıkça kendiliğinden kaydedilir; kaydet düğmesi yoktur.">'+esc(t.metin)+'</textarea>';
   else h+='<div class="salt">'+(t.metin?esc(t.metin):'<span class="soluk">Henüz tanım yazılmadı.</span>')+'</div><p class="not">'+(!m.listede?'Bu madde listenin dışında (gri) kaldığı için tanımı yazılmıyor. Moderatör listeye alırsa yazılabilir.':'Bu maddenin yazarı '+esc(adi(m.yazar))+'. Tanımı yalnızca yazarı ve moderatörler değiştirebilir.')+'</p>';
   var n=kelimeSay(t.metin);
   h+='<div class="durumSatir"><span class="sayac '+kelSinif(n)+'">'+sayacYazi(n)+'</span><span class="kayitDurum'+(t.hata?' hata':'')+'">'+kayitDurumYazi(m,t)+'</span></div>';
@@ -631,7 +632,7 @@ function panel(m){
   if(gecmisAcik.has(m.id)) h+='<div class="gecmis">'+gecmisIcerik(m.id)+'</div>';
   return h+'</div>';
 }
-function sayacYazi(n){ return sayiYaz(n)+' / '+HEDEF[0]+'–'+HEDEF[1]+' kelime'; }
+function sayacYazi(n){ return sayiYaz(n)+' kelime · önerilen '+ONERI[0]+'–'+ONERI[1]+' · en fazla '+sayiYaz(AZAMI); }
 function kayitDurumYazi(m,t){
   if(t.kaydediliyor) return '● Kaydediliyor…';
   if(t.hata) return '⚠ '+(t.hata==='baglanti'?'Kaydedilemedi, bağlantı bekleniyor; yeniden denenecek…':esc(t.hata));
@@ -669,6 +670,12 @@ function taslakOku(id){ try{ return JSON.parse(oku('sozlukTaslak_'+id)); }catch(
 function taslakSil(id){ yazLS('sozlukTaslak_'+id,null); }
 function tanimGirdi(id,el){
   var t=T[id]; if(!t) return;
+  if(kelimeSay(el.value)>AZAMI){                       // en fazla 1500 kelime: fazlası kesilir
+    var re=/\S+/g, k=0, son=0, x;
+    while((x=re.exec(el.value))&&k<AZAMI){ k++; son=x.index+x[0].length; }
+    el.value=el.value.slice(0,son);
+    toast('Tanım en fazla '+AZAMI+' kelime olabilir; fazlası alınmadı.',true);
+  }
   t.metin=el.value; t.kirli=true; if(t.hata!=='baglanti') t.hata='';
   yazLS('sozlukTaslak_'+id,JSON.stringify({m:t.metin,z:Date.now()}));
   clearTimeout(t.z); t.z=setTimeout(function(){ tanimKaydet(id); },2000);
@@ -823,7 +830,7 @@ function fark(a,b){
 
 /* ---- istatistik ---- */
 function sayilar(){
-  var M=S.maddeler, tamam=function(m){return m.kelime>=HEDEF[0]};
+  var M=S.maddeler, tamam=function(m){return m.kelime>=ONERI[0]};
   var yazan=function(m){ return m.yazar||(m.kelime?m.tanimKisi:''); };
   var listede=M.filter(function(m){return m.listede});
   var ozet=function(b,y,c){ return '<div class="ozet"><b class="'+c+'">'+b+'</b><span>'+y+'</span></div>'; };
@@ -831,7 +838,7 @@ function sayilar(){
     ozet(M.length,'önerilen kelime','n1')+
     ozet(listede.length,S.asama==='kesin'?'kesin listede':'şu an ilk '+S.sinir+'’de','n2')+
     ozet(listede.filter(function(m){return m.yazar}).length,'listede yazarı belli','n1')+
-    ozet(listede.filter(tamam).length,'listede tanımı tamam (800+)','n3')+'</div>';
+    ozet(listede.filter(tamam).length,'listede tanımı tamam ('+ONERI[0]+'+)','n3')+'</div>';
   var epostalar=S.kisiler.filter(function(k){return k.rol!=='engelli'}).map(function(k){return k.eposta});
   M.forEach(function(m){ [m.ekleyen,yazan(m)].forEach(function(e){ if(e&&epostalar.indexOf(e)<0) epostalar.push(e); }); });
   var satirlar=epostalar.map(function(e){
@@ -844,7 +851,7 @@ function sayilar(){
     var k=kisi(r.e);
     return '<div class="kart"><h3>'+esc(adi(r.e))+(k&&k.rol==='moderator'?'<small>moderatör</small>':'')+'</h3><div class="iki">'+
       '<div><b class="n1">'+r.ekl+'</b><span>eklediği madde</span></div>'+
-      '<div><b class="n2">'+r.tam+'</b><span>yazdığı tanım (800+)</span></div></div>'+
+      '<div><b class="n2">'+r.tam+'</b><span>yazdığı tanım ('+ONERI[0]+'+)</span></div></div>'+
       '<p>Üstlendiği: '+r.ust+' · yazılmakta: '+r.yarim+' · toplam '+sayiYaz(r.kel)+' kelime</p></div>';
   }).join('')+'</div>';
   return h;
